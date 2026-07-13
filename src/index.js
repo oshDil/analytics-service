@@ -4,6 +4,7 @@ const express = require('express')
 const cors = require('cors')
 const analyticsRouter = require('./routes/analytics.routes')
 const errorHandler = require('./middleware/errorHandler')
+const { register, metricsMiddleware } = require('./metrics')
 
 const app = express()
 
@@ -13,8 +14,13 @@ const app = express()
 // don't get silently dropped by the browser.
 app.use(cors({ origin: true, credentials: true }))
 app.use(express.json())
+app.use(metricsMiddleware)
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }))
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', register.contentType)
+  res.end(await register.metrics())
+})
 
 app.use('/analytics', analyticsRouter)
 
