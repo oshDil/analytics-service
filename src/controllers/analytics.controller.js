@@ -15,6 +15,14 @@ function validatePayload(body) {
   return null
 }
 
+// ClickHouse's JSONEachRow input format for DateTime64 rejects ISO-8601's
+// "T"/"Z" separators (at least on 24.x — confirmed against the in-cluster
+// version; a newer standalone build accepted ISO directly, so this isn't
+// universal). "YYYY-MM-DD HH:MM:SS.sss" is the format it actually wants.
+function toClickHouseDateTime(isoString) {
+  return new Date(isoString).toISOString().replace('T', ' ').replace('Z', '')
+}
+
 async function ingestEvent(req, res, next) {
   try {
     const validationError = validatePayload(req.body)
@@ -42,7 +50,7 @@ async function ingestEvent(req, res, next) {
           event_type,
           session_id,
           page,
-          occurred_at: timestamp,
+          occurred_at: toClickHouseDateTime(timestamp),
           button: button ?? null,
           scroll_percent: scroll_percent ?? null,
           duration_seconds: duration_seconds ?? null,
